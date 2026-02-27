@@ -1,0 +1,73 @@
+class Auther < Formula
+  desc "macOS Kerberos/LDAP menu bar app with native SwiftUI interface"
+  homepage "https://github.com/HeroesLament/auther"
+  url "https://github.com/HeroesLament/auther/archive/refs/tags/v0.1.2.tar.gz"
+  # sha256 "UPDATE_WITH_ACTUAL_SHA256"
+  license "MIT"
+
+  depends_on "elixir" => :build
+  depends_on "rust" => :build
+  depends_on :macos
+  depends_on "erlang"
+
+  def install
+    # Fetch hex + rebar
+    system "mix", "local.hex", "--force"
+    system "mix", "local.rebar", "--force"
+
+    ENV["MIX_ENV"] = "prod"
+
+    # Fetch deps
+    system "mix", "deps.get", "--only", "prod"
+
+    # Build the Swift binary for mgui_ex
+    system "mix", "mgui_ex.build"
+
+    # Build the release
+    system "mix", "release", "--overwrite"
+
+    # Install the release
+    libexec.install Dir["_build/prod/rel/auther/*"]
+
+    # Create the bin wrapper
+    (bin/"auther").write_env_script(
+      libexec/"bin/auther",
+      RELEASE_COOKIE: "auther_homebrew_cookie",
+      RELEASE_DISTRIBUTION: "none"
+    )
+  end
+
+  def post_install
+    # Create config directory
+    (var/"auther").mkpath
+  end
+
+  def caveats
+    <<~EOS
+      Auther is a macOS Kerberos menu bar application.
+
+      To start auther:
+        auther start
+
+      To run in the foreground:
+        auther start_iex
+
+      To configure browser SSO (run once after install):
+        auther eval 'Auther.BrowserSSO.configure()'
+
+      Note: Auther requires macOS with Kerberos configured
+      in /etc/krb5.conf for your Active Directory domain.
+    EOS
+  end
+
+  service do
+    run [opt_bin/"auther", "start"]
+    keep_alive true
+    log_path var/"log/auther.log"
+    error_log_path var/"log/auther.log"
+  end
+
+  test do
+    assert_match "auther", shell_output("#{bin}/auther version")
+  end
+end
