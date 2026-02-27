@@ -2,7 +2,7 @@ class Auther < Formula
   desc "macOS Kerberos/LDAP menu bar app with native SwiftUI interface"
   homepage "https://github.com/HeroesLament/auther"
   url "https://github.com/HeroesLament/auther/archive/refs/tags/v0.1.2.tar.gz"
-  # sha256 "UPDATE_WITH_ACTUAL_SHA256"
+  sha256 "2f06cef2f998d30a326adceb88cb8a7645a641631ab129e713e6577159d6d002"
   license "MIT"
 
   depends_on "elixir" => :build
