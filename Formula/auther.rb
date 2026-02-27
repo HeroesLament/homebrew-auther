@@ -6,9 +6,11 @@ class Auther < Formula
   license "MIT"
 
   depends_on "elixir" => :build
-  depends_on "rust" => :build
   depends_on :macos
   depends_on "erlang"
+
+  # Requires rustc (install via https://rustup.rs)
+  # Requires Xcode or Command Line Tools for Swift
 
   def install
     # Fetch hex + rebar
@@ -20,8 +22,15 @@ class Auther < Formula
     # Fetch deps
     system "mix", "deps.get", "--only", "prod"
 
-    # Build the Swift binary for mgui_ex
-    system "mix", "mgui_ex.build"
+    # Build the Swift binary outside the sandbox
+    ENV["SWIFT_DETERMINISTIC_HASHING"] = "1"
+    cd "deps/mgui_ex/swift" do
+      system "swift", "build", "--disable-sandbox", "-c", "release"
+    end
+    # Copy built binary into priv
+    mgui_priv = buildpath/"deps/mgui_ex/priv"
+    mgui_priv.mkpath
+    cp "deps/mgui_ex/swift/.build/release/MguiExRuntime", mgui_priv/"mgui_ex_runtime"
 
     # Build the release
     system "mix", "release", "--overwrite"
@@ -38,7 +47,6 @@ class Auther < Formula
   end
 
   def post_install
-    # Create config directory
     (var/"auther").mkpath
   end
 
@@ -51,9 +59,6 @@ class Auther < Formula
 
       To run in the foreground:
         auther start_iex
-
-      To configure browser SSO (run once after install):
-        auther eval 'Auther.BrowserSSO.configure()'
 
       Note: Auther requires macOS with Kerberos configured
       in /etc/krb5.conf for your Active Directory domain.
